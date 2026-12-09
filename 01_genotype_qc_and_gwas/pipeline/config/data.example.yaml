@@ -1,0 +1,53 @@
+# data.yaml: WHAT to process. Copy to config/data.yaml and replace the paths.
+#
+# One entry per cohort. `bfile` is a PLINK 1.9 fileset prefix (.bed/.bim/.fam,
+# no extension), GRCh37; case/control status in .fam column 6
+# (1 = control, 2 = case). Relative paths are resolved against the pipeline
+# folder. config_loader.py checks that every file listed here exists, for all
+# entries (not only the targets), so list only cohorts you have.
+#
+# Optional `pfile`: a PLINK 2 fileset prefix (.pgen/.pvar/.psam) with imputed
+# dosages. When set, QC, pruning, relatedness and PCA still run on `bfile`,
+# and the association test runs PLINK 2 --glm on the dosages of the
+# individuals that passed QC (used for YUC only).
+#
+# Article runs: every entry forces 3 principal components as covariates
+# (overrides: pca: n_pcs: 3) instead of the variance-threshold selection.
+
+datasets:
+  LAMR_3pc:
+    bfile: path/to/LAMR/raw                # TOPMed-imputed hard calls, GRCh37 (3,708 individuals before QC)
+    label: "LAMR (3 PC forced)"
+    overrides:
+      pca:
+        n_pcs: 3                           # article: first three PCs as covariates
+
+  MEX_dedup_v2_3pc:                        # article: MEX1
+    bfile: path/to/MEX_dedup/raw           # MEX after removing 43 cross-cohort duplicates (see ../pre_pipeline)
+    label: "MEX1 (deduplicated, 3 PC forced)"
+    overrides:
+      pca:
+        n_pcs: 3                           # article: 3 PCs
+
+  MEX123_dedup_v2_3pc:                     # article: MEX2
+    bfile: path/to/MEX123_dedup/raw        # MEX123 after removing 125 cross-cohort duplicates (see ../pre_pipeline)
+    label: "MEX2 (deduplicated, 3 PC forced)"
+    overrides:
+      pca:
+        n_pcs: 3                           # article: 3 PCs
+
+  CLM_3pc:
+    bfile: path/to/CLM/raw                 # TOPMed-imputed hard calls, GRCh37 (no duplicates with other cohorts)
+    label: "CLM (3 PC forced)"
+    overrides:
+      pca:
+        n_pcs: 3                           # article: 3 PCs
+
+  Yuc_topmed_imputed_3pc:                  # article: YUC
+    bfile: path/to/YUC/raw                 # YUC array genotypes, GRCh37 (QC, relatedness and PCA run on these)
+    pfile: path/to/YUC/Yuc_topmed.final    # TOPMed r3 imputed dosages, GRCh38, R2 >= 0.3 and MAF >= 0.001
+                                           # (association runs on these; results lifted to GRCh37 afterwards, outside this pipeline)
+    label: "YUC (TOPMed-imputed, 3 PC forced)"
+    overrides:
+      pca:
+        n_pcs: 3                           # article: 3 PCs

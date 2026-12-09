@@ -1,0 +1,30 @@
+# Environment modules loaded by the rules (module load <module>). Copy to configs/software.yml in the work directory and
+# change the module names to those of your cluster (or put the tools on PATH and leave the module names; failed loads
+# are tolerated by most helper scripts).
+plink2:
+  module: "plink2/2.00a3.3lm"     # PLINK 2.00a3.3lm (cohort region extraction)
+  version: "2.00a3.3lm"
+  params:
+    memory: "--memory 32000"
+    threads: "--threads 2"
+
+python:
+  module: "python/3.10.2"         # Python 3.10.2 with pandas, numpy, pyyaml
+  version: "3.10.2"
+
+bcftools:
+  module: "bcftools"
+  version: "1.9"
+  params:
+    output_type: "-O z"
+    threads: "--threads 2"
+
+shapeit5:
+  module: "shapeit5"              # article: SHAPEIT5 v5.1.1 (release 2024-03-15), phase_common
+  version: "5.1.1"
+  params:
+    threads: "--thread 2"
+
+rfmix:
+  module: "rfmix2"                # article: RFMix v2.03-r0
+  version: "2.03-r0"

@@ -1,0 +1,7 @@
+# software.yaml: WHERE tools live. Copy to config/software.yaml and edit.
+# Relative paths are resolved against the pipeline folder.
+# Versions used for the article runs: PLINK v1.9.0-b.7.11, PLINK v2.0.0-a.7.1, R 4.6.1.
+plink: path/to/plink        # PLINK 1.9 (QC, pruning, relatedness, PCA, logistic GWAS on hard calls)
+plink2: path/to/plink2      # PLINK 2.0 (YUC: --glm on imputed dosages; case/control frequencies from the pfile)
+rscript: path/to/Rscript    # R with data.table, ggplot2, jsonlite (Manhattan plot)
+threads: 4

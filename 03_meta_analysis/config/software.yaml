@@ -1,0 +1,18 @@
+# Interpreter / binary paths and thread counts for the meta-analysis pipeline.
+# All paths are relative to this folder unless absolute.
+
+interpreter:
+  python: null          # null -> use the interpreter currently running Snakemake (sys.executable)
+
+threads: 4
+
+bin:
+  plink: bin/plink      # PLINK v1.9 (allele / frequency look-ups in the reference panels)
+  mrmega: bin/MR-MEGA   # MR-MEGA v0.2   # article: MR-MEGA v0.2
+  metal: bin/metal      # METAL release 2020-05-05   # article: METAL 2020-05-05
+
+# Required by config/config_loader.py but not read by any rule kept in this article copy
+# (they were used by the hit-annotation steps of the full pipeline). The files need not exist.
+resources:
+  known_loci: resources/known.txt
+  gene_annotation: resources/gencode.v37lift37.annotation.gff3

@@ -1,0 +1,36 @@
+"""MR-MEGA trans-ethnic meta-analysis pipeline - entry point.
+
+Loads config once, includes every rules/*.smk, defines rule all.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(workflow.basedir)))
+
+from config.config_loader import load_config
+
+CFG = load_config()
+
+wildcard_constraints:
+    target="|".join(re.escape(t) for t in CFG["output_to_target"]),
+
+
+for _rule_file in sorted((Path(workflow.basedir) / "rules").glob("*.smk")):
+    include: str(_rule_file)
+
+
+rule all:
+    input:
+        [
+            str(CFG["targets"][t]["output_dir"] / "done" / f"{step}.done")
+            for t in CFG["targets"]
+            # Article copy: only the steps whose outputs were used in the article are kept
+            # (hit tables, Manhattan / PCA plots and the QC report of the full pipeline are left out).
+            for step in (
+                "mrmega", "pvalue_recalc",
+                "metal", "pvalue_recalc_metal",
+                "locuszoom_mrmega", "locuszoom_metal",
+            )
+        ],

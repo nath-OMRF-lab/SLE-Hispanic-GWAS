@@ -1,0 +1,59 @@
+##############################################################################
+# SuSiEx cross-ancestry joint fine-mapping -- example configuration.
+# Values are those of the article run; replace the path/to/... placeholders.
+##############################################################################
+
+results_dir: "results"
+
+# Region file: one locus per line, columns loci chr start end (GRCh37, bp).
+# Regions narrower than 50 kb are widened to 50 kb by the Snakefile.
+# article: 106 non-HLA loci (locus bounds of ST5; Loc-91 = lead rs9938606 +/- 500 kb,
+# 16:49,129,206-50,129,206). See config/loci.example.txt for the format.
+loci: "config/loci.example.txt"
+
+# Gene table for the nearest-gene column of the summary workbook
+# (tab-separated: chr, start, end, feature_type, gene_name, gene_type, strand;
+# a flattened GENCODE GTF, GRCh37). Not included (108 MB).
+gene_annotation: "path/to/gene_annotation.gtf.tsv"
+
+# Per-population GWAS + LD reference panel. samplesize = SuSiEx --n_gwas.
+# Population keys must stay hisp / eur / eas (scripts/extract_locus_sumstats.py
+# has one reader per key).
+populations:
+  hisp:
+    gwas: "path/to/hisp.tsv"              # His-METAL, 5 cohorts (METAL output)
+    refpanel: "path/to/refpanel/g1000_amr"  # 1000 Genomes Phase 3 AMR (347), rsID-based
+    ancestry: "AMR"
+    samplesize: 8484    # article: N = 8,484 (2,968 cases / 5,516 controls)
+  eur:
+    gwas: "path/to/eur.tsv"               # METAL of Bentham, Julia, Sakaue (EUR); see prepare_eur_input/
+    refpanel: "path/to/refpanel/g1000_eur"  # 1000 Genomes Phase 3 EUR (503)
+    ancestry: "EUR"
+    samplesize: 496337  # article: N = 10,995 + 2,431 + 482,911 = 496,337
+  eas:
+    gwas: "path/to/eas.tsv"               # Wang et al. 2021 (EAS)
+    refpanel: "path/to/refpanel/g1000_eas"  # 1000 Genomes Phase 3 EAS (504)
+    ancestry: "EAS"
+    samplesize: 12653   # article: N = 12,653
+
+# SuSiEx options passed by scripts/run_susiex.py. --min_purity 0.5, --max_iter 100
+# and --tol 1e-4 are SuSiEx defaults (not passed; the run log shows these values).
+susiex_params:
+  n_sig: 10          # article: --n_sig 10 (max causal signals per locus)
+  level: 0.95        # article: --level 0.95 (credible-set coverage)
+  maf: 0.005         # article: --maf 0.005
+  pval_thresh: 1e-5  # article: --pval_thresh 1e-5
+  keep_ambig: false  # article: --keep-ambig false (ambiguous A/T, C/G SNPs removed)
+  mult_step: true    # article: --mult-step true
+  threads: 8
+
+# SuSiEx built from https://github.com/getian107/SuSiEx (git clone + make);
+# susiex_plink = the plink binary shipped in SuSiEx/utilities/.
+software:
+  susiex_bin: "path/to/SuSiEx/bin/SuSiEx"
+  susiex_plink: "path/to/SuSiEx/utilities/plink"
+
+default_resources:
+  mem_mb: 65536
+  cores: 8
+  time: "04:00:00"

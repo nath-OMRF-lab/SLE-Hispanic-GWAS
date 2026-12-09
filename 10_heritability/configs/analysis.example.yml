@@ -1,0 +1,192 @@
+# Example analysis config for the public copy of the heritability pipeline.
+# Copy to configs/analysis.yml (utils/bioconfigme.py reads that name).
+# Values marked "article:" are the settings used for the published results.
+
+project_name: "ldsc-analysis"
+version: "1.0.0"
+
+results_dir: "results"
+
+# QC applied before LDSC (fixed in scripts, not read from this file):
+# HapMap3 SNPs only, strand-ambiguous SNPs removed, alleles aligned to the
+# LD-score SNP list (00d), then scripts/munge_sumstats.sh drops chr6:25-34 Mb
+# (HLA) and chi2 > 80 and runs LDSC munge_sumstats with MAF > 0.05
+# (article: munge_sumstats, HapMap3, MAF > 0.05).
+
+# LDSC v1.0.1 (https://github.com/bulik/ldsc), cloned into ldsc/ (Python 2.7).
+ldsc_script:        "ldsc/ldsc.py"
+munge_script:       "ldsc/munge_sumstats.py"
+make_annot_script:  "ldsc/make_annot.py"
+
+ld_scores_main_dir: "resources/ldscores/"
+# HapMap3 SNP list (LDSC w_hm3.snplist: SNP A1 A2), used by rule 12 for the AMR LD scores
+hm3_snplist: "resources/ldscores/euro/w_hm3.snplist"   # article: HapMap3 SNPs
+
+# Traits whose LDSC h2 / intercept is reported (Table 7, ST5, Table SM3).
+h2_traits: [hisp_yuc_metal_ldsc, bentham, julia, fin, wang]
+
+# Per-trait LDSC settings. ldscore_subdir selects resources/ldscores/<subdir>/
+# {<subdir>_ldscores, <subdir>_weights, w_hm3.snplist}.
+#   amr  = LD scores computed here from 1000G phase 3 AMR (rule 12), single
+#          annotation, also used as weights -> LDSC two-step estimator
+#   euro = 1000G phase 3 EUR baseline-LD v2.2 (97 annotations) + weights -> one step
+#   eas  = 1000G phase 3 EAS baseline-LD v2.2 + weights -> one step
+# samp_prev = case fraction of the sample; pop_prev sweep 0.01%-1% step 0.01%.
+# article: liability scale reported at K = 0.01% (pop_prev_start).
+# NOTE: rule 06 (rg) takes samp_prev/pop_prev_start from the FIRST entry below
+# (bioconfigme.get_analysis_value("ldsc_h2")); keep hisp_yuc_metal_ldsc first.
+# rg does not depend on the liability scale.
+target_analysis:
+  # His-METAL (5-cohort METAL), LDSC only for intercept / ratio; its h2 is taken
+  # from GREML. N = effective N, so samp_prev = 0.5 (balanced-sample convention).
+  hisp_yuc_metal_ldsc:
+    name: "hisp_yuc_metal_ldsc"
+    refpanel: "AMR"
+    ldscore_subdir: "amr"         # article: AMR LD scores (347 1000G AMR individuals)
+    ldsc_h2:
+      sample_prevalence: 0.5
+      pop_prev_start:    0.0001   # article: K = 0.01%
+      pop_prev_end:      0.01
+      pop_prev_step:     0.0001
+      samp_prev:         0.5
+
+  # GREML sample (rule 13 reads samp_prev from here; not an LDSC trait).
+  hisp_yuc_metal:
+    name: "hisp_yuc_metal"
+    refpanel: "AMR"
+    ldscore_subdir: "amr"
+    ldsc_h2:
+      pop_prev_start:    0.0001   # article: K = 0.01%, sweep 0.01%-1% step 0.01%
+      pop_prev_end:      0.01
+      pop_prev_step:     0.0001
+      samp_prev:         0.347637 # article: P = 0.348 (2,965 cases / 8,529)
+
+  bentham:
+    name: "bentham"
+    refpanel: "EUR"
+    ldscore_subdir: "euro"        # article: EUR baseline-LD
+    ldsc_h2:
+      sample_prevalence: 0.367076
+      pop_prev_start:    0.0001
+      pop_prev_end:      0.01
+      pop_prev_step:     0.0001
+      samp_prev:         0.367076 # article: P = 0.367
+  julia:
+    name: "julia"
+    refpanel: "EUR"
+    ldscore_subdir: "euro"
+    ldsc_h2:
+      sample_prevalence: 0.373097
+      pop_prev_start:    0.0001
+      pop_prev_end:      0.01
+      pop_prev_step:     0.0001
+      samp_prev:         0.373097 # article: P = 0.373
+  fin:                            # article: Sakaue et al. 2021
+    name: "fin"
+    refpanel: "EUR"
+    ldscore_subdir: "euro"
+    ldsc_h2:
+      sample_prevalence: 0.001340
+      pop_prev_start:    0.0001
+      pop_prev_end:      0.01
+      pop_prev_step:     0.0001
+      samp_prev:         0.001340 # article: P = 0.0013
+  wang:
+    name: "wang"
+    refpanel: "EAS"
+    ldscore_subdir: "eas"         # article: EAS baseline-LD
+    ldsc_h2:
+      sample_prevalence: 0.333676
+      pop_prev_start:    0.0001
+      pop_prev_end:      0.01
+      pop_prev_step:     0.0001
+      samp_prev:         0.333676 # article: P = 0.334
+
+  # Genetic correlation inputs: per-cohort GWAS with 3 PCs, AMR LD scores.
+  lamr_3pc:
+    name: "lamr_3pc"
+    refpanel: "AMR"
+    ldscore_subdir: "amr"
+    ldsc_h2:
+      sample_prevalence: 0.367909
+      pop_prev_start:    0.0001
+      pop_prev_end:      0.01
+      pop_prev_step:     0.0001
+      samp_prev:         0.367909
+  mex_dedup_v2_3pc:               # MEX1
+    name: "mex_dedup_v2_3pc"
+    refpanel: "AMR"
+    ldscore_subdir: "amr"
+    ldsc_h2:
+      sample_prevalence: 0.404853
+      pop_prev_start:    0.0001
+      pop_prev_end:      0.01
+      pop_prev_step:     0.0001
+      samp_prev:         0.404853
+  mex123_dedup_v2_3pc:            # MEX2
+    name: "mex123_dedup_v2_3pc"
+    refpanel: "AMR"
+    ldscore_subdir: "amr"
+    ldsc_h2:
+      sample_prevalence: 0.412527
+      pop_prev_start:    0.0001
+      pop_prev_end:      0.01
+      pop_prev_step:     0.0001
+      samp_prev:         0.412527
+  clm_3pc:
+    name: "clm_3pc"
+    refpanel: "AMR"
+    ldscore_subdir: "amr"
+    ldsc_h2:
+      sample_prevalence: 0.19474
+      pop_prev_start:    0.0001
+      pop_prev_end:      0.01
+      pop_prev_step:     0.0001
+      samp_prev:         0.19474
+  yuc_3pc:
+    name: "yuc_3pc"
+    refpanel: "AMR"
+    ldscore_subdir: "amr"
+    ldsc_h2:
+      sample_prevalence: 0.382609
+      pop_prev_start:    0.0001
+      pop_prev_end:      0.01
+      pop_prev_step:     0.0001
+      samp_prev:         0.382609
+  hisp_minus_lamr_3pc_metal:      # METAL of MEX1, MEX2, CLM, YUC (leave-LAMR-out)
+    name: "hisp_minus_lamr_3pc_metal"
+    refpanel: "AMR"
+    ldscore_subdir: "amr"
+    ldsc_h2:
+      sample_prevalence: 0.5
+      pop_prev_start:    0.0001
+      pop_prev_end:      0.01
+      pop_prev_step:     0.0001
+      samp_prev:         0.5
+
+# article: bivariate LDSC between LAMR and MEX1, MEX2, CLM, YUC and their
+# leave-LAMR-out METAL meta-analysis (AMR LD scores as reference and weights).
+rg_pairs:
+  - [mex_dedup_v2_3pc, lamr_3pc]
+  - [mex123_dedup_v2_3pc, lamr_3pc]
+  - [clm_3pc, lamr_3pc]
+  - [yuc_3pc, lamr_3pc]
+  - [hisp_minus_lamr_3pc_metal, lamr_3pc]
+
+# Only genetic_map_dir is used here (rule 12, plink --cm-map for the AMR panel).
+# The block keeps its working-pipeline name so the code is unchanged.
+covldsc_defaults:
+  genetic_map_dir: "resources/genetic_map"   # genetic_map_chr<N>_combined_b37.txt (1000G phase 1, hg19)
+
+# GCTA GREML on the merged Hispanic/Latino genotypes.
+# genotypes_bfile and pca_eigenvec are written by scripts/build_hisp_yuc_gcta_panel.sh
+# (the 11_covldsc folder name is historical; cov-LDSC is not used).
+gcta_panels:
+  hisp_yuc:
+    genotypes_bfile: "results/11_covldsc/genotypes/hisp_yuc_maf_cm"  # article: 5 cohorts merged on shared variants, MAF >= 0.01, KING kinship > 0.0884 removed (8,529)
+    pca_eigenvec:    "results/11_covldsc/pca/hisp_yuc_pca.eigenvec"  # article: 10 PCs as covariates (--qcovar)
+    target_trait:    "hisp_yuc_metal"
+
+gcta_defaults:
+  hm3_snplist: "resources/ldscores/amr/w_hm3.snplist"   # article: GRM from HapMap3 SNPs (135,968 in the panel)
+  threads:     8

@@ -1,0 +1,73 @@
+"""
+Snakefile — GWAS QC + PCA + association pipeline entry point.
+
+Pipeline stages (one rule each, in rules/*.smk):
+  qc_snps -> qc_samples_missing -> prune_snps -> relatedness -> final_qc
+  -> pca -> select_pcs
+  -> gwas -> format_gwas -> manhattan
+                         -> freq_case_control -> sig_hits_freq_table -> qc_report
+
+Article version: only the stages that produce the per-cohort summary
+statistics, the Manhattan plots and the QC counts (qc_report) are kept.
+The original repository also had PCA plots, a p-value quick-look filter
+and a LocusZoom export; they did not feed the article and were removed.
+"""
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(workflow.snakefile)), "config"))
+from config_loader import load_config
+
+CFG = load_config()
+
+PYTHON = sys.executable
+PLINK = CFG["software"]["plink"]
+PLINK2 = CFG["software"]["plink2"]
+RSCRIPT = CFG["software"]["rscript"]
+OUT = CFG["analysis"]["output_dir"]
+DATASETS = CFG["analysis"]["targets"]
+
+
+def _dataset_bfile(name):
+    return CFG["data"]["datasets"][name]["bfile"]
+
+
+def _dataset_pfile(name):
+    """Dosage-preserving PLINK2 fileset prefix, or None if the dataset doesn't set one."""
+    return CFG["data"]["datasets"][name].get("pfile")
+
+
+def _dataset_analysis(name, stage):
+    return CFG["data"]["datasets"][name]["analysis"][stage]
+
+
+def _optional_flag(dataset, stage, key):
+    """Build a `--key value` shell fragment, or "" if the resolved config value is None."""
+    value = _dataset_analysis(dataset, stage)[key]
+    return "" if value is None else f"--{key} {value}"
+
+
+wildcard_constraints:
+    dataset="|".join(re.escape(d) for d in DATASETS),
+
+
+include: "rules/qc_snps.smk"
+include: "rules/qc_samples.smk"
+include: "rules/prune.smk"
+include: "rules/relatedness.smk"
+include: "rules/final_qc.smk"
+include: "rules/pca.smk"
+include: "rules/select_pcs.smk"
+include: "rules/gwas.smk"
+include: "rules/format_gwas.smk"
+include: "rules/manhattan.smk"
+include: "rules/qc_report.smk"
+
+
+rule all:
+    input:
+        [f"{OUT}/done/manhattan_{d}.done" for d in DATASETS],
+        [f"{OUT}/done/format_gwas_{d}.done" for d in DATASETS],
+        [f"{OUT}/done/sig_hits_freq_table_{d}.done" for d in DATASETS],
+        [f"{OUT}/done/qc_report_{d}.done" for d in DATASETS],

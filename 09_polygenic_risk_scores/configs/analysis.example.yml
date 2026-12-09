@@ -1,0 +1,98 @@
+# Example analysis config for the public copy of the PRS pipeline.
+# Copy to configs/analysis.yml (utils/bioconfigme.py reads that name) and
+# replace the path/to/... placeholders. Values marked "article:" are the
+# settings used for the published results; keep them to reproduce ST9 / Fig 3D.
+
+project_name: "prsice2-analysis"
+version: "1.0.0"
+
+# All outputs land here. configs/LAMR_requested_results.manifest.tsv uses
+# "results/..." paths, so change both together.
+results_dir: "results"
+
+# PRSice-2 (https://github.com/choishingwan/PRSice/releases, v2.3.5 binary,
+# PRSice.R 2.3.3). Not redistributed here; download both into prsice/.
+prsice_r_script:  "prsice/PRSice.R"
+prsice_binary:    "prsice/PRSice_linux"
+
+# 1000 Genomes phase 3 (hg19) PLINK files split by superpopulation, used as the
+# PRSice --ld clumping reference matched to the target's ancestry.
+refpanels:
+  AMR: "path/to/1kg_phase3_hg19.AMR"   # article: LD reference = 1000G phase 3 AMR (LAMR target)
+  EUR: "path/to/1kg_phase3_hg19.EUR"
+  EAS: "path/to/1kg_phase3_hg19.EAS"
+
+# PRS methods. The article reports PRSice2 (C+T) and PRS-CSx only.
+# PRS-CS and LDpred2 rules are not part of this public copy; keep them false.
+methods:
+  prsice:   { enabled: true }
+  prscs:    { enabled: false }
+  prscsx:   { enabled: true }
+  ldpred2:  { enabled: false }
+
+# PRS-CSx (https://github.com/getian107/PRScsx), joint mode with --meta=True,
+# then a validation-weighted combination of the per-population scores
+# (scripts/fit_prscsx_weights.R).
+prscs_prscsx:
+  software_dir: "software"                    # -> software/PRScsx (git clone)
+  ld_panel:     "1kg"                          # article: PRS-CSx 1000G (HapMap3) LD panels
+  ld_ref_dir:   "path/to/prscs_ld"             # ldblk_1kg_{amr,eur,eas}/ + snpinfo_mult_1kg_hm3
+  populations:  ["AFR", "AMR", "EAS", "EUR", "SAS"]
+  python_bin:   "python3"                      # needs scipy + h5py
+  phi:          ""        # article: phi learnt from the data (fully Bayesian, "auto")
+  n_iter:       1000      # PRS-CS setting (not used by PRS-CSx; kept for the config loader)
+  n_burnin:     500
+  thin:         5         # article: thin 5
+  seed:         12345     # article: seed 12345
+  threads:      4
+  prscsx_n_iter:   2000   # article: PRS-CSx 2,000 iterations
+  prscsx_n_burnin: 1000   # article: PRS-CSx 1,000 burn-in
+
+  # article: the three PRS-CSx models (AMR+EUR, AMR+EAS, AMR+EUR+EAS);
+  # AMR = METAL meta-analysis of MEX1, MEX2, CLM and YUC (no LAMR),
+  # EUR = EURFIN (Bentham + Julia + Sakaue), EAS = Wang.
+  prscsx_groups:
+    hisp_eurfin:
+      label: "AMR(hisp_pal_nolamr.metal.result) + EUR(EURFIN.tsv)"
+      bases: [hisp_nolamr_metal, eurfin]
+    hisp_wang:
+      label: "AMR(hisp_pal_nolamr.metal.result) + EAS(Wang.tsv)"
+      bases: [hisp_nolamr_metal, wang]
+    hisp_eurfin_wang:
+      label: "AMR(hisp_pal_nolamr.metal.result) + EUR(EURFIN.tsv) + EAS(Wang.tsv)"
+      bases: [hisp_nolamr_metal, eurfin, wang]
+
+# Evaluation (scripts/evaluate_prs.R), same for all methods.
+evaluation:
+  n_boot:    1000    # article: 1,000 bootstrap resamples for the R2 95% CI
+  ci_level:  0.95    # article: 95% CI; AUC CI by DeLong (pROC)
+  seed:      12345
+
+# PRSice-2 parameters (PRSice defaults).
+prsice_params:
+  clump_kb:      250        # article: clumping window 250 kb
+  clump_p:       1          # article: no P prefilter before clumping
+  clump_r2:      0.1        # article: clumping r2 0.1
+  fastscore:     false      # article: full high-resolution threshold scan
+  bar_levels:    "5e-08,1e-06,1e-04,1e-03,0.01,0.05,0.1,0.2,0.3,0.4,0.5,1"
+  lower:         5e-08      # article: P thresholds 5e-8 ...
+  upper:         0.5        # article: ... to 0.5
+  interval:      5e-05      # article: step 5e-5; best-fit threshold reported
+  perm:          0          # article: no permutation
+  keep_ambig:    false      # article: strand-ambiguous SNPs dropped
+  extra_flags:   ""
+
+# Target: individual-level PLINK genotypes on which PRS are scored.
+targets:
+  LAMR:
+    name: "LAMR"
+    bed_prefix: "path/to/LAMR"            # PLINK .bed/.bim/.fam, hg19, rsIDs
+    # article: evaluation on the 3,702 LAMR individuals that passed the GWAS
+    # sample QC (1,362 cases / 2,340 controls). PRSice gets --keep this file;
+    # PRS-CSx scores are evaluated on it. Column 6 = phenotype (1 control, 2 case).
+    eval_fam: "path/to/LAMR.qc3702.fam"
+    ancestry: "AMR"            # -> refpanels.AMR used for --ld
+    trait_type: "binary"
+    pheno_source: "fam"
+    pop_prevalence: 0.001      # article: liability-scale R2 with K = 0.001
+    base_exclude: []           # no covariates; bases containing LAMR are excluded automatically

@@ -1,0 +1,6 @@
+# Example region file (tab-separated, GRCh37). The article run used one row per non-HLA locus
+# (bounds of ST5). Legacy names (LOC_x / Novel_x) map to Loc-1..Loc-110 in ST5.
+loci	chr	start	end
+LOC_1	1	1157959	1191870
+LOC_2	1	8371171	8885551
+Novel_19	16	49129206	50129206

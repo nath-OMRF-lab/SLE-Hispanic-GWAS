@@ -1,0 +1,15 @@
+# Software modules (environment-module names on the cluster used for the article).
+# Copy to configs/software.yml and change the module names to match your system.
+
+python:
+  module: "python/3.10"
+  version: "3.10"          # PRS-CSx needs scipy, h5py, numpy; pipeline needs pandas, pyyaml, snakemake
+
+r:
+  module: "R/4.4.1-mkl"    # article: R 4.4.1
+  version: "4.4.1"         # packages: optparse, data.table, pROC, ggplot2, patchwork, scales, openxlsx, ggnewscale, multcompView
+
+plink:
+  # PLINK 1.9 (PRSice-2 clumping backend and PRS-CSx scoring, plink --score).
+  module: "plink2/1.90b3w" # article: PLINK 1.90b3w
+  version: "1.90b3w"

@@ -1,0 +1,71 @@
+import sys
+
+sys.path.append("utils")
+from bioconfigme import (
+    get_results_dir, get_all_bases, get_all_targets, get_target_bases,
+    is_method_enabled
+)
+
+# Public copy: trimmed to the steps behind the article's PRS results
+# (PRSice2 C+T and PRS-CSx models evaluated in the held-out LAMR cohort;
+# Supplementary Table ST9, Figure 3D). The PRS-CS, LDpred2 and SNP-weight
+# report rules of the working pipeline were not used for the article and are
+# not included.
+
+RESULTS_DIR = get_results_dir()
+ALL_BASES   = get_all_bases()
+ALL_TARGETS = get_all_targets()
+
+# Build the full (target, base) run list — one PRSice run per pair, with the
+# target's own-cohort base auto-excluded (see bioconfigme.get_target_bases).
+# PRS-CSx builds its own run list (PRSCSX_LABELS, rules/01c_run_prscsx.smk).
+RUN_PAIRS = []
+for t in ALL_TARGETS:
+    for b in get_target_bases(t):
+        RUN_PAIRS.append((t, b))
+
+RUN_LABELS  = [f"{t}_vs_{b}" for t, b in RUN_PAIRS]
+TARGET_OF   = {f"{t}_vs_{b}": t for t, b in RUN_PAIRS}
+BASE_OF     = {f"{t}_vs_{b}": b for t, b in RUN_PAIRS}
+
+include: "rules/00e_recover_rsid.smk"
+include: "rules/00_validate_base.smk"
+include: "rules/00b_validate_target.smk"
+include: "rules/00c_prepare_refpanel.smk"
+include: "rules/01_run_prsice.smk"
+include: "rules/01c_run_prscsx.smk"
+include: "rules/02_target_summary.smk"
+include: "rules/03_final_report.smk"
+include: "rules/05_lamr_requested_report.smk"
+
+
+def _method_run_targets():
+    """Step 01/01c .done targets for every enabled method, gated by
+    configs/analysis.yml methods.*.enabled (see bioconfigme.is_method_enabled)."""
+    targets = []
+    if is_method_enabled("prsice"):
+        targets += expand(f"{RESULTS_DIR}/01_prsice/{{label}}.prsice.done", label=RUN_LABELS)
+    if is_method_enabled("prscsx"):
+        targets += expand(f"{RESULTS_DIR}/01c_prscsx/{{label}}.prscsx.done", label=PRSCSX_LABELS)
+    return targets
+
+
+rule all:
+    input:
+        # Step 00e — rsID recovery for bases that need it (EURFIN)
+        f"{RESULTS_DIR}/00e_recover_rsid/recover_rsid_all.done",
+        # Step 00 — validated/standardized base GWAS
+        expand(f"{RESULTS_DIR}/00_validate_base/{{base}}.validate.done", base=ALL_BASES),
+        # Step 00b — validated target genotype filesets
+        expand(f"{RESULTS_DIR}/00b_validate_target/{{target}}.validate.done", target=ALL_TARGETS),
+        # Step 00c — deduplicated reference-panel SNP extract lists
+        f"{RESULTS_DIR}/00c_refpanel/prepare_refpanel_all.done",
+        # Step 01/01c — PRSice2 per (target, base); PRS-CSx per named group
+        _method_run_targets(),
+        # Step 02 — per-target summary across every method x base
+        expand(f"{RESULTS_DIR}/02_target_summary/{{target}}.summary.done", target=ALL_TARGETS),
+        # Step 03 — all-model report (source of Supplementary Table ST9, 18 models)
+        f"{RESULTS_DIR}/03_final_report/prs_summary_report.xlsx.done",
+        # Step 05 — the 8 main models: AUC + paired DeLong tests, BH-adjusted
+        # (source of the ST9 'Pairwise DeLong' sheet and Figure 3D)
+        f"{RESULTS_DIR}/03_final_report/LAMR_PRSice_PRScsx_results.xlsx.done",

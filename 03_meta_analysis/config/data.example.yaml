@@ -1,0 +1,213 @@
+# Datasets of the SLE Hispanic/Latino GWAS meta-analyses (example).
+# Copy to config/data.yaml and replace every `path/to/...` with your own files. No data are distributed with this code.
+#
+# `columns` maps the pipeline's canonical field names to the column names in each file:
+#   snp_id (rsID used to match variants across datasets), chr, pos (GRCh37), effect_allele, other_allele,
+#   eaf (effect-allele frequency; may be blank if eaf_from_ref_panel: true), beta (log OR), se, pval,
+#   n (per-variant N column, or null to use the dataset's sample size below).
+# `ref_panel_population`: the 1000 Genomes super-population panel of the dataset's ancestry, used to fill missing EAF
+#   (eaf_from_ref_panel: true) and to check strand-ambiguous variants (ambiguous_strand: resolve_eaf).
+# cases / controls: published numbers of the article (Table 1).
+
+# article: N = effective sample size, Neff = 4 / (1/cases + 1/controls)
+sample_size_mode: effective_n
+
+# 1000 Genomes Phase 3 super-population panels (PLINK .bed/.bim/.fam prefixes)
+population_panels:
+  eur: path/to/ref_panels/g1000_eur
+  amr: path/to/ref_panels/g1000_amr
+  eas: path/to/ref_panels/g1000_eas
+
+# GWAS-SSF style header written by the per-cohort GWAS step (01_...) for LAMR, MEX1, MEX2, CLM
+_standard_cols: &standard_cols
+  snp_id: variant_id
+  chr: chromosome
+  pos: base_pair_location
+  effect_allele: effect_allele
+  other_allele: other_allele
+  eaf: effect_allele_frequency
+  beta: beta
+  se: standard_error
+  pval: p_value
+  n: n
+
+# PLINK 2 --glm header (YUC, association on imputed dosages; positions lifted to GRCh37)
+_plink2_cols: &plink2_cols
+  snp_id: SNP
+  chr: CHR
+  pos: BP
+  effect_allele: A1
+  other_allele: A2
+  eaf: A1_FREQ
+  beta: BETA
+  se: SE
+  pval: P
+  n: OBS_CT
+
+datasets:
+  # ---- Five Hispanic/Latino cohorts (per-cohort logistic regression with 3 PCs) ----
+  lamr_3pc:                       # LAMR
+    path: path/to/LAMR_3pc.tsv
+    columns: *standard_cols
+    cases: 1362
+    controls: 2340
+    n_total: 3702
+    genome_build: GRCh37
+    ref_panel_population: amr
+    eaf_from_ref_panel: false
+
+  mex_dedup_v2_3pc:               # MEX1 (cross-cohort duplicates removed)
+    path: path/to/MEX1_3pc.tsv
+    columns: *standard_cols
+    cases: 634
+    controls: 932
+    n_total: 1566
+    genome_build: GRCh37
+    ref_panel_population: amr
+    eaf_from_ref_panel: false
+
+  mex123_dedup_v2_3pc:            # MEX2 (cross-cohort duplicates removed)
+    path: path/to/MEX2_3pc.tsv
+    columns: *standard_cols
+    cases: 573
+    controls: 816
+    n_total: 1389
+    genome_build: GRCh37
+    ref_panel_population: amr
+    eaf_from_ref_panel: false
+
+  clm_3pc:                        # CLM
+    path: path/to/CLM_3pc.tsv
+    columns: *standard_cols
+    cases: 311
+    controls: 1286
+    n_total: 1597
+    genome_build: GRCh37
+    ref_panel_population: amr
+    eaf_from_ref_panel: false
+
+  yuc_3pc:                        # YUC (TOPMed-imputed dosages, lifted GRCh38 -> GRCh37)
+    path: path/to/YUC_3pc_GRCh37.tsv
+    columns: *plink2_cols
+    cases: 88
+    controls: 142
+    n_total: 230
+    genome_build: GRCh37
+    ref_panel_population: amr
+    eaf_from_ref_panel: false
+
+  # ---- Four external cohorts (published summary statistics) ----
+  bentham_eaffix:                 # Bentham et al. 2015 (EUR)
+    # article: EAF = 1 - reported. Run scripts/fix_eaf_bentham_julia.py on the published file first;
+    # point `path` at its output (effect_allele_frequency replaced by 1 - value).
+    path: path/to/bentham_eafcorrected.tsv
+    columns: *standard_cols
+    cases: 4036
+    controls: 6959
+    n_total: 10995
+    genome_build: GRCh37
+    ref_panel_population: eur
+    eaf_from_ref_panel: false
+
+  julia_eaffix:                   # Julia et al. 2018 (EUR)
+    path: path/to/julia.tsv
+    columns:
+      snp_id: rsid
+      chr: chrom
+      pos: pos
+      effect_allele: effectallele
+      other_allele: otherallele
+      eaf: other_allele_freq      # article: EAF = 1 - reported; the effect allele's frequency is in this column
+      beta: beta
+      se: se
+      pval: pvalue
+      n: n
+    cases: 907
+    controls: 1524
+    n_total: 2431
+    genome_build: GRCh37
+    ref_panel_population: eur
+    eaf_from_ref_panel: false
+
+  fin:                            # Sakaue et al. 2021 European SLE GWAS (UK Biobank + FinnGen); key kept as in the runs
+    path: path/to/sakaue_eur.tsv
+    columns:
+      snp_id: ID
+      chr: CHROM
+      pos: POS
+      effect_allele: ALT
+      other_allele: REF
+      eaf: AF
+      beta: BETA
+      se: SE
+      pval: P
+      n: null                     # no per-variant N; the dataset sample size is used
+    cases: 647
+    controls: 482264
+    n_total: 482911
+    genome_build: GRCh37
+    ref_panel_population: eur
+    eaf_from_ref_panel: false
+
+  wang:                           # Wang et al. 2021 (EAS)
+    path: path/to/wang.tsv
+    columns:
+      snp_id: snpid
+      chr: chrom
+      pos: pos
+      effect_allele: ea
+      other_allele: nea
+      eaf: eaf                    # blank in the published file
+      beta: beta
+      se: se
+      pval: p
+      n: n
+    cases: 4222
+    controls: 8431
+    n_total: 12653
+    genome_build: GRCh37
+    ref_panel_population: eas
+    eaf_from_ref_panel: true      # article: Wang EAF taken from the 1000 Genomes EAS panel
+
+  # ---- PRS training inputs (no LAMR): per-cohort GWAS of MEX1, MEX2, CLM and YUC as used by the
+  # three *_pal_nolamr_clean targets in analysis.example.yaml (these entries, not the *_3pc ones above,
+  # were the configured inputs of those runs) ----
+  mex_dedup_v2:                   # MEX1
+    path: path/to/MEX1.tsv
+    columns: *standard_cols
+    cases: 634
+    controls: 932
+    n_total: 1566
+    genome_build: GRCh37
+    ref_panel_population: amr
+    eaf_from_ref_panel: false
+
+  mex123_dedup_v2:                # MEX2
+    path: path/to/MEX2.tsv
+    columns: *standard_cols
+    cases: 573
+    controls: 816
+    n_total: 1389
+    genome_build: GRCh37
+    ref_panel_population: amr
+    eaf_from_ref_panel: false
+
+  clm:                            # CLM
+    path: path/to/CLM.tsv
+    columns: *standard_cols
+    cases: 316
+    controls: 1361
+    n_total: 1677
+    genome_build: GRCh37
+    ref_panel_population: amr
+    eaf_from_ref_panel: false
+
+  yuc:                            # YUC
+    path: path/to/YUC_GRCh37.tsv
+    columns: *plink2_cols
+    cases: 88
+    controls: 142
+    n_total: 230
+    genome_build: GRCh37
+    ref_panel_population: amr
+    eaf_from_ref_panel: false

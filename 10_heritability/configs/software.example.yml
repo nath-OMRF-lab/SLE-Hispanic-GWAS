@@ -1,0 +1,26 @@
+# Software modules (environment-module names on the cluster used for the article).
+# Copy to configs/software.yml and change the module names to match your system.
+
+python:
+  module: "python/3.10"         # pandas, numpy, pyyaml, snakemake
+  version: "3.10"
+
+python2.7:
+  module: "python/2.7.17"       # article: LDSC v1.0.1 runs under Python 2.7.17
+  version: "2.7.17"
+
+r:
+  module: "R/4.4.1-mkl"         # rule 02 diagnostics (scripts/diagnose_sumstats.R)
+  version: "4.4.1"
+
+plink:
+  module: "plink2/1.90b3w"      # PLINK v1.90b3w (binary `plink`); AMR LD-score prep, GRM SNP extraction
+  version: "1.90b3w"
+
+plink2:
+  module: "plink2/2.00a3.3lm"   # PLINK 2.00a3.3; used by scripts/build_hisp_yuc_gcta_panel.sh (KING cutoff, PCA)
+  version: "2.00a3.3lm"
+
+gcta:
+  module: "gcta/1.26.0"         # article: GCTA v1.26.0 (binary `gcta`)
+  version: "1.26.0"

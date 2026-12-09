@@ -1,0 +1,192 @@
+# Meta-analysis targets of the SLE Hispanic/Latino GWAS article (example).
+# Copy to config/analysis.yaml (and config/data.example.yaml to config/data.yaml).
+# Each key under `targets` is one independent run written to results/<output_subfolder or key>/.
+#
+# Per-target settings:
+#   datasets              keys from data.yaml
+#   reference_panel       PLINK prefix of the 1000 Genomes Phase 3 panel every dataset is aligned to
+#   drop_ambiguous        false = strand-ambiguous (A/T, C/G) variants are kept
+#   ambiguous_strand      resolve_eaf = check A/T, C/G variants by frequency against each dataset's
+#                         ref_panel_population panel; a dataset with > ambiguous_flip_rate_max (default 0.01)
+#                         opposite-strand calls has them flipped and its ambiguous variants with
+#                         MAF > ambiguous_maf_max dropped (scripts/lib/harmonize.py)
+#   filters.axis_snps.common.min_studies        variants used for the MR-MEGA ancestry axes: present in >= N datasets
+#   filters.analysis_snps.min_studies_present   variants meta-analysed: present in >= N datasets
+#   pc_count              number of MR-MEGA axes of genetic variation
+#   significant_pvalue_threshold                read by the config loader; the hit-table step that used it is not
+#                                               part of this article copy
+#
+# Fixed in the code (not configurable): METAL SCHEME STDERR, GENOMICCONTROL OFF, ANALYZE HETEROGENEITY,
+# TRACKPOSITIONS ON (scripts/run_metal.py); MR-MEGA --pc <pc_count> --precalculated, no --gc / --gco
+# (scripts/run_mrmega.py); P-values recomputed from the chi-square statistics (scripts/recalculate_pvalues*.py).
+
+targets:
+  # --- His-METAL / His-MR-MEGA: five Hispanic/Latino cohorts (Methods, Tables 1-2, Figure 2) ---------------------
+  hisp_yuc_3pc_min3:
+    datasets: [lamr_3pc, mex_dedup_v2_3pc, mex123_dedup_v2_3pc, clm_3pc, yuc_3pc]
+    reference_panel: path/to/ref_panels/main1000   # article: 1000 Genomes Phase 3
+    output_subfolder: hisp_yuc_3pc_min3
+    drop_ambiguous: false
+    filters:
+      axis_snps:
+        common: {min_studies: 3}
+      analysis_snps:
+        min_studies_present: 3                      # article: variants present in >= 3 cohorts
+    pc_count: 2                                     # article: MR-MEGA with 2 axes
+    significant_pvalue_threshold: 5.0e-5
+
+  # --- METAL-9 / MR-MEGA-9: five Hispanic/Latino + Bentham, Julia, Sakaue, Wang (Supplemental Methods) ----------
+  all9_3pc_min2_v2:
+    datasets: [lamr_3pc, mex_dedup_v2_3pc, mex123_dedup_v2_3pc, clm_3pc, yuc_3pc, bentham_eaffix, julia_eaffix, fin, wang]
+    reference_panel: path/to/ref_panels/main1000   # article: 1000 Genomes Phase 3
+    output_subfolder: all9_3pc_min2_v2
+    drop_ambiguous: false
+    ambiguous_strand: resolve_eaf                   # article: A/T, C/G checked against the cohort's ancestry panel
+    ambiguous_maf_max: 0.4                          # article: MAF <= 0.4; > 1% opposite-strand calls = strand problem
+    filters:
+      axis_snps:
+        common: {min_studies: 2}
+      analysis_snps:
+        min_studies_present: 2                      # article: variants present in >= 2 of 9 cohorts
+    pc_count: 3                                     # article: MR-MEGA-9 with 3 axes (4 df association test)
+    significant_pvalue_threshold: 5.0e-5
+
+  # --- MR-MEGA-9 at MAP4K2 (Loc-71): fitted on the six cohorts that carry the lead variant ------------------------
+  # (Supplemental Methods, 'MR-MEGA at incompletely covered loci'): five Hispanic/Latino cohorts + Sakaue, 3 axes.
+  men1_stable_mrmega:
+    datasets: [lamr_3pc, mex_dedup_v2_3pc, mex123_dedup_v2_3pc, clm_3pc, yuc_3pc, fin]
+    reference_panel: path/to/ref_panels/main1000
+    output_subfolder: men1_stable_mrmega
+    drop_ambiguous: false
+    filters:
+      axis_snps:
+        common: {min_studies: 1}
+      analysis_snps:
+        min_studies_present: 1
+    pc_count: 3                                     # article: three axes
+    significant_pvalue_threshold: 5.0e-5
+
+  # --- MR-MEGA-9 at rs1362581 (Loc-91, near N4BP1), fitted on the seven cohorts that carry it (all but Bentham and
+  # Julia), 3 axes. Reported in the imputation-sensitivity supplementary table next to the imputed-cohort reruns.
+  n4bp1_stable_mrmega:
+    datasets: [lamr_3pc, mex_dedup_v2_3pc, mex123_dedup_v2_3pc, clm_3pc, yuc_3pc, fin, wang]
+    reference_panel: path/to/ref_panels/main1000
+    output_subfolder: n4bp1_stable_mrmega
+    drop_ambiguous: false
+    filters:
+      axis_snps:
+        common: {min_studies: 1}
+      analysis_snps:
+        min_studies_present: 1
+    pc_count: 3
+    significant_pvalue_threshold: 5.0e-5
+
+  # --- Leave-one-cohort-out His-METAL (Methods; Supplemental Table ST1) --------------------------------------------
+  # METAL only: run with the explicit pvalue_recalc_metal targets shown in README.md. Same settings as
+  # hisp_yuc_3pc_min3; only `datasets` differs. hisp_loo_no_lamr is also the leave-LAMR-out meta-analysis used for
+  # the genetic correlation with LAMR (Supplemental Methods, 'Genetic correlation').
+  hisp_loo_no_lamr:
+    datasets: [mex_dedup_v2_3pc, mex123_dedup_v2_3pc, clm_3pc, yuc_3pc]
+    reference_panel: path/to/ref_panels/main1000
+    drop_ambiguous: false
+    filters:
+      axis_snps:
+        common: {min_studies: 3}
+      analysis_snps:
+        min_studies_present: 3                      # article: variants present in >= 3 of the 4 cohorts
+    pc_count: 2
+    significant_pvalue_threshold: 5.0e-5
+
+  hisp_loo_no_mexded:                               # without MEX1
+    datasets: [lamr_3pc, mex123_dedup_v2_3pc, clm_3pc, yuc_3pc]
+    reference_panel: path/to/ref_panels/main1000
+    drop_ambiguous: false
+    filters:
+      axis_snps:
+        common: {min_studies: 3}
+      analysis_snps:
+        min_studies_present: 3
+    pc_count: 2
+    significant_pvalue_threshold: 5.0e-5
+
+  hisp_loo_no_mex123:                               # without MEX2
+    datasets: [lamr_3pc, mex_dedup_v2_3pc, clm_3pc, yuc_3pc]
+    reference_panel: path/to/ref_panels/main1000
+    drop_ambiguous: false
+    filters:
+      axis_snps:
+        common: {min_studies: 3}
+      analysis_snps:
+        min_studies_present: 3
+    pc_count: 2
+    significant_pvalue_threshold: 5.0e-5
+
+  hisp_loo_no_clm:
+    datasets: [lamr_3pc, mex_dedup_v2_3pc, mex123_dedup_v2_3pc, yuc_3pc]
+    reference_panel: path/to/ref_panels/main1000
+    drop_ambiguous: false
+    filters:
+      axis_snps:
+        common: {min_studies: 3}
+      analysis_snps:
+        min_studies_present: 3
+    pc_count: 2
+    significant_pvalue_threshold: 5.0e-5
+
+  hisp_loo_no_yuc:
+    datasets: [lamr_3pc, mex_dedup_v2_3pc, mex123_dedup_v2_3pc, clm_3pc]
+    reference_panel: path/to/ref_panels/main1000
+    drop_ambiguous: false
+    filters:
+      axis_snps:
+        common: {min_studies: 3}
+      analysis_snps:
+        min_studies_present: 3
+    pc_count: 2
+    significant_pvalue_threshold: 5.0e-5
+
+  # --- PRS training meta-analyses without LAMR, the PRS target cohort (Methods / Supplemental Methods, PRS) -------
+  hispEUR_pal_nolamr_clean:                         # AMR + EUR
+    datasets: [mex_dedup_v2, mex123_dedup_v2, clm, yuc, bentham_eaffix, julia_eaffix, fin]
+    reference_panel: path/to/ref_panels/main1000
+    output_subfolder: hispEUR_pal_nolamr_clean
+    drop_ambiguous: false
+    ambiguous_strand: resolve_eaf
+    ambiguous_maf_max: 0.4
+    filters:
+      axis_snps:
+        common: {min_studies: 2}
+      analysis_snps:
+        min_studies_present: 2
+    pc_count: 2
+    significant_pvalue_threshold: 5.0e-5
+
+  hispEAS_pal_nolamr_clean:                         # AMR + EAS
+    datasets: [mex_dedup_v2, mex123_dedup_v2, clm, yuc, wang]
+    reference_panel: path/to/ref_panels/main1000
+    output_subfolder: hispEAS_pal_nolamr_clean
+    drop_ambiguous: false
+    ambiguous_strand: resolve_eaf
+    ambiguous_maf_max: 0.4
+    filters:
+      axis_snps:
+        common: {min_studies: 2}
+      analysis_snps:
+        min_studies_present: 2
+    pc_count: 2
+    significant_pvalue_threshold: 5.0e-5
+
+  common_min5_pal_nolamr_clean:                     # AMR + EUR + EAS, variants in >= 5 cohorts
+    datasets: [mex_dedup_v2, mex123_dedup_v2, clm, yuc, bentham_eaffix, julia_eaffix, fin, wang]
+    reference_panel: path/to/ref_panels/main1000
+    output_subfolder: common_min5_pal_nolamr_clean
+    drop_ambiguous: false
+    ambiguous_strand: resolve_eaf
+    ambiguous_maf_max: 0.4
+    filters:
+      axis_snps:
+        common: {min_studies: 5}
+      analysis_snps:
+        min_studies_present: 5
+    pc_count: 3
+    significant_pvalue_threshold: 5.0e-5

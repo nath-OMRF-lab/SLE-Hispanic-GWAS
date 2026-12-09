@@ -1,0 +1,187 @@
+# Example data config: GWAS summary statistics for LDSC.
+# Copy to configs/data.yaml and replace the path/to/... placeholders.
+#
+# Each trait maps its own column names onto the internal schema
+# (SNP, CHR, POS, A1, A2, BETA, SE, P, N). A1 = effect allele.
+#   N_col: per-SNP sample-size column (null if absent); n: fixed N used then
+# All files: hg19 coordinates, rsIDs, log(OR) effects.
+#
+#   trait                       article name               cases   controls   N used by LDSC
+#   hisp_yuc_metal_ldsc         His-METAL (5 cohorts)                           7,568 (effective N)
+#   bentham                     Bentham                     4036       6959    per-SNP n (10,995)
+#   julia                       Julia                        907       1524    per-SNP n (2,431)
+#   fin                         Sakaue                       647     482264    482,911
+#   wang                        Wang                        4222       8431    per-SNP n (12,653)
+#   lamr_3pc                    LAMR                        1362       2340    per-SNP NMISS
+#   mex_dedup_v2_3pc            MEX1                         634        932    per-SNP NMISS
+#   mex123_dedup_v2_3pc         MEX2                         573        816    per-SNP NMISS
+#   clm_3pc                     CLM                          311       1286    per-SNP NMISS
+#   yuc_3pc                     YUC                           88        142    per-SNP OBS_CT
+#   hisp_minus_lamr_3pc_metal   METAL of MEX1+MEX2+CLM+YUC                      4,075 (effective N)
+#
+# Effective N = sum over cohorts of 4 / (1/n_cases + 1/n_controls).
+
+traits:
+
+  # His-METAL: METAL fixed-effects meta-analysis of LAMR, MEX1, MEX2, CLM, YUC
+  # (output of the meta-analysis step of this repository).
+  hisp_yuc_metal_ldsc:
+    file: "path/to/meta/His-METAL.metal.result"
+    chr:          "Chromosome"
+    pos:          "Position"
+    rsid:         "MarkerName"
+    rsid_extract: false
+    A1:           "Allele1"
+    A2:           "Allele2"
+    beta:         "Effect"
+    se:           "StdErr"
+    p:            "P-value"
+    N_col:        null
+    n:            7568            # article: effective N of His-METAL, 7,568 (Table SM3)
+    trait_type:   "binary"
+
+  bentham:
+    file: "path/to/gwas/Bentham.tsv"
+    chr:          "chromosome"
+    pos:          "base_pair_location"
+    rsid:         "variant_id"
+    rsid_extract: false
+    A1:           "effect_allele"
+    A2:           "other_allele"
+    beta:         "beta"
+    se:           "standard_error"
+    p:            "p_value"
+    N_col:        "n"
+    n:            null
+    trait_type:   "binary"
+
+  julia:
+    file: "path/to/gwas/Julia.tsv"
+    chr:          "chrom"
+    pos:          "pos"
+    rsid:         "rsid"
+    rsid_extract: false
+    A1:           "effectallele"
+    A2:           "otherallele"
+    beta:         "beta"          # already log(OR)
+    se:           "se"
+    p:            "pvalue"
+    N_col:        "n"
+    n:            null
+    trait_type:   "binary"
+
+  fin:                            # article: Sakaue et al. 2021
+    file: "path/to/gwas/Sakaue.tsv"
+    chr:          "CHROM"
+    pos:          "POS"
+    rsid:         "ID"
+    rsid_extract: false
+    A1:           "ALT"
+    A2:           "REF"
+    beta:         "BETA"
+    se:           "SE"
+    p:            "P"             # not "LP" (-log10 P)
+    N_col:        null
+    n:            482911          # article: N 482,911 (Table SM3)
+    trait_type:   "binary"
+
+  wang:
+    file: "path/to/gwas/Wang.tsv"
+    chr:          "chrom"
+    pos:          "pos"
+    rsid:         "snpid"
+    rsid_extract: false
+    A1:           "ea"
+    A2:           "nea"
+    beta:         "beta"
+    se:           "se"
+    p:            "p"
+    N_col:        "n"
+    n:            null
+    trait_type:   "binary"
+
+  # Per-cohort Hispanic/Latino GWAS with 3 PCs (PLINK logistic output).
+  lamr_3pc:
+    file: "path/to/gwas/LAMR_3pc.tsv"
+    chr:          "CHR"
+    pos:          "BP"
+    rsid:         "SNP"
+    rsid_extract: false
+    A1:           "A1"
+    A2:           "A2"
+    beta:         "BETA"
+    se:           "SE"
+    p:            "P"
+    N_col:        "NMISS"
+    n:            null
+    trait_type:   "binary"
+  mex_dedup_v2_3pc:
+    file: "path/to/gwas/MEX1_3pc.tsv"
+    chr:          "CHR"
+    pos:          "BP"
+    rsid:         "SNP"
+    rsid_extract: false
+    A1:           "A1"
+    A2:           "A2"
+    beta:         "BETA"
+    se:           "SE"
+    p:            "P"
+    N_col:        "NMISS"
+    n:            null
+    trait_type:   "binary"
+  mex123_dedup_v2_3pc:
+    file: "path/to/gwas/MEX2_3pc.tsv"
+    chr:          "CHR"
+    pos:          "BP"
+    rsid:         "SNP"
+    rsid_extract: false
+    A1:           "A1"
+    A2:           "A2"
+    beta:         "BETA"
+    se:           "SE"
+    p:            "P"
+    N_col:        "NMISS"
+    n:            null
+    trait_type:   "binary"
+  clm_3pc:
+    file: "path/to/gwas/CLM_3pc.tsv"
+    chr:          "CHR"
+    pos:          "BP"
+    rsid:         "SNP"
+    rsid_extract: false
+    A1:           "A1"
+    A2:           "A2"
+    beta:         "BETA"
+    se:           "SE"
+    p:            "P"
+    N_col:        "NMISS"
+    n:            null
+    trait_type:   "binary"
+  yuc_3pc:                        # PLINK 2 --glm output (TOPMed-imputed dosages, lifted to GRCh37)
+    file: "path/to/gwas/YUC_3pc.tsv"
+    chr:          "CHR"
+    pos:          "BP"
+    rsid:         "SNP"
+    rsid_extract: false
+    A1:           "A1"
+    A2:           "A2"
+    beta:         "BETA"
+    se:           "SE"
+    p:            "P"
+    N_col:        "OBS_CT"
+    n:            null
+    trait_type:   "binary"
+  hisp_minus_lamr_3pc_metal:      # article: leave-LAMR-out METAL (ST1), variants in >= 3 of 4 cohorts
+    file: "path/to/meta/hisp_minus_lamr_3pc.metal.result"
+    chr:          "Chromosome"
+    pos:          "Position"
+    rsid:         "MarkerName"
+    rsid_extract: false
+    A1:           "Allele1"
+    A2:           "Allele2"
+    beta:         "Effect"
+    se:           "StdErr"
+    p:            "P-value"
+    N_col:        null
+    n:            4075            # article: effective N 4,075
+    trait_type:   "binary"

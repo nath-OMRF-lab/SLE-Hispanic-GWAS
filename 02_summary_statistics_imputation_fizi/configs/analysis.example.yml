@@ -1,0 +1,56 @@
+##############################################################################
+# Summary-statistics imputation with FIZI (example configuration).
+# Copy to configs/analysis.yml and replace the path/to/... placeholders.
+#
+# Article run: the MAP4K2 proxy rs11231874 (chr11) and the Loc-91 variants rs1362581 (near N4BP1) and
+# rs9938606 (ZNF423) (chr16) imputed into the external cohorts that lack them (Bentham, Julia, Wang),
+# in two 20 Mb regions (inputs/regions_3loci.txt). Supplemental Methods, 'Cross-ancestry meta-analysis:
+# imputation of missing lead variants'.
+##############################################################################
+
+# Where all step outputs are written (results_3loci in the article run).
+results_dir: "results_3loci"
+
+# 1000 Genomes Phase 3 reference panel of each cohort's ancestry (PLINK .bed/.bim/.fam prefixes, GRCh37).
+# article: EUR panel for Bentham and Julia, EAS panel for Wang. The panels must keep indels if indels are to be
+# imputed (scripts/fizi_impute_indels.py keeps indel reference variants).
+refpanels:
+  EUR:
+    path: "path/to/refpanel/g1000_eur"
+  EAS:
+    path: "path/to/refpanel/g1000_eas"
+
+# One target per summary-statistics file to impute into. The files must have correctly labelled effect / other
+# alleles (see README.md, 'Allele labels').
+targets:
+  Bentham:
+    gwas_path: "path/to/bentham.tsv"
+    regions_file: "inputs/regions_3loci.txt"
+    ref: EUR
+    sample_size: 10995      # article: Bentham N = 10,995 (4,036 cases / 6,959 controls)
+  Julia:
+    gwas_path: "path/to/julia.tsv"
+    regions_file: "inputs/regions_3loci.txt"
+    ref: EUR
+    sample_size: 2431       # article: Julia N = 2,431
+  Wang:
+    gwas_path: "path/to/wang.tsv"
+    regions_file: "inputs/regions_3loci.txt"
+    ref: EAS
+    sample_size: 12653      # article: Wang N = 12,653
+
+# FIZI imputation parameters
+fizi:
+  module: "fizi/0.7.1"      # article: FIZI version 0.7.1 (environment module name on the cluster used)
+  window_size: "250kb"      # article run: 250 kb windows
+  buffer_size: "250kb"      # article run: 250 kb buffer
+  min_prop: 0.1             # article run: minimum fraction of panel SNPs observed in a window (a fraction, not %)
+  ridge_term: 0.1           # article run
+  # Post-imputation filter (rules/05_filter_fizi.smk)
+  filter:
+    r2_min: 0.6             # article: imputed values kept when R2.BLUP >= 0.6
+    maf_min: 0.001          # reference-panel MAF
+    z_abs_max: 37.0         # numerical guard
+    keep_observed: true     # also keep the observed (TYPE = gwas) rows
+    drop_palindromic: true  # A/T and C/G variants dropped
+    plink_module: "plink2/1.90b3w"   # PLINK 1.9 (--freq --keep-allele-order on the reference panel)

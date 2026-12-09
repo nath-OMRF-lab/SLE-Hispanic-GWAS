@@ -1,0 +1,59 @@
+import sys
+import itertools
+
+sys.path.append("utils")
+from bioconfigme import (
+    get_results_dir, get_all_traits, get_analysis_value, get_gcta_panels
+)
+
+# Public copy: trimmed to the steps behind the article's SNP heritability and
+# genetic-correlation results (Table 7, Supplementary Table ST5, Supplementary
+# Methods Table SM3): LDSC h2 (His-METAL with AMR LD scores; Bentham, Julia,
+# Sakaue with EUR baseline-LD; Wang with EAS baseline-LD), bivariate LDSC rg
+# between LAMR and the other Hispanic/Latino cohorts, the AMR LD scores, and
+# GCTA GREML on the merged Hispanic/Latino genotypes. The cov-LDSC, Popcorn,
+# Pearson-correlation, Z2-diagnostic and summary-report rules of the working
+# pipeline were not used for the article and are not included.
+
+RESULTS_DIR = get_results_dir()
+ALL_TRAITS  = get_all_traits()
+
+# rg pairs (configs/analysis.yml rg_pairs)
+_rg_cfg = get_analysis_value("rg_pairs")
+if isinstance(_rg_cfg, str) and _rg_cfg.strip().lower() == "all":
+    RG_PAIRS = list(itertools.combinations(ALL_TRAITS, 2))
+else:
+    RG_PAIRS = []
+    for p in _rg_cfg:
+        if not isinstance(p, (list, tuple)) or len(p) != 2:
+            raise ValueError(f"Invalid rg pair entry '{p}'. Expected [trait_a, trait_b].")
+        RG_PAIRS.append((p[0], p[1]))
+
+# Flat label for each pair used in filenames
+RG_LABELS = [f"{a}_vs_{b}" for a, b in RG_PAIRS]
+
+# Traits whose LDSC h2 / intercept the article reports (Table 7, ST5, SM3).
+H2_TRAITS = get_analysis_value("h2_traits")
+
+include: "rules/00_validate_inputs.smk"
+include: "rules/00b_subset_hm3.smk"
+include: "rules/00d_harmonize_refpanel.smk"
+include: "rules/02_diagnose_sumstats.smk"
+include: "rules/03_munge_sumstats.smk"
+include: "rules/04_compute_ldscores.smk"
+include: "rules/05_ldsc_h2.smk"
+include: "rules/06_ldsc_rg.smk"
+include: "rules/12_amr_ldscores.smk"
+include: "rules/13_gcta_greml.smk"
+
+
+rule all:
+    input:
+        # Step 12 — AMR LD scores from 1000G phase 3 AMR (347 individuals)
+        f"{RESULTS_DIR}/log/amr_ldscores/ready.done",
+        # Step 5 — LDSC h2 / intercept for the article's datasets
+        expand(f"{RESULTS_DIR}/05_h2/{{trait}}.h2.done", trait=H2_TRAITS),
+        # Step 6 — bivariate LDSC rg vs LAMR
+        expand(f"{RESULTS_DIR}/06_rg/{{label}}.rg.done", label=RG_LABELS),
+        # Step 13 — GCTA GREML h2 on the merged Hispanic/Latino genotypes
+        expand(f"{RESULTS_DIR}/13_gcta/h2/{{panel}}_gcta.h2.done", panel=get_gcta_panels()),

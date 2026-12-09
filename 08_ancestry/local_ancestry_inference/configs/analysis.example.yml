@@ -1,0 +1,69 @@
+##############################################################################
+# Local-ancestry inference (SHAPEIT5 + RFMix v2, three-way AMR / EUR / AFR) on the merged five-cohort Hispanic/Latino
+# panel (panel_fullyuc_8484, GRCh37). Copy to configs/analysis.yml in the work directory (utils/bioconfigme.py reads
+# <work dir>/configs/analysis.yml) and fill in the paths.
+#
+# The article used four work directories (four RFMix runs) with this file, differing ONLY in results_dir and
+# data.loci_file:
+#   windows  loci/loci_windows_fullyuc.txt         +/-10 Mb windows around 13 lead SNPs / TSSs (11 chromosomes)
+#   wc6      loci/loci_chr6_nohla_fullyuc.txt      whole chromosome 6 without the HLA region (25-34 Mb)
+#   wc1116   loci/loci_wholechr_11_16_fullyuc.txt  whole chromosomes 11 and 16
+#   rest110  loci/loci_rest110_fullyuc.txt         +/-10 Mb windows (merged per chromosome) around the remaining loci
+# article: "+/-10 Mb windows around the lead SNP of each analysed locus, overlapping windows merged; four RFMix runs with
+# the same settings; whole-chromosome runs of chromosomes 6, 11 and 16; on chromosome 6 the HLA region (25-34 Mb) excluded"
+##############################################################################
+metadata:
+  project_name: "HGDP-1kGP-Hispanic-FullYUC-LocalAncestry"
+  version: "0.1.0"
+
+results_dir: "path/to/results_hisp_fullyuc_localanc/windows"   # one per run: .../windows, .../wc6, .../wc1116, .../rest110
+
+cohort:
+  name: "Hispanic_Yuc"
+  # PLINK 1 binary prefix written by prep_rfmix_input.sh (panel minus strand-ambiguous SNVs failing the reference check)
+  plink_prefix: "path/to/panel_input/Hispanic_fullyuc_8484_rfmix"
+  # the panel must contain exactly the 8,484 individuals of the association analyses (the rules do not apply a keep)
+  keep: "path/to/hisp_gwas_8484_lf.keep"
+  phenotype_format: "fam"
+  case_code: 2
+  control_code: 1
+
+reference:
+  # HGDP + 1000 Genomes harmonized resource, hg19 (public; per-chromosome VCFs HGDP_1kGP.chr{chr}.hg19.vcf.gz)
+  populations: ["Colombian", "Karitiana", "Maya", "Pima", "Surui", "PEL", "CEU", "TSI", "YRI", "ESN"]
+  # two-column table (sample, population) of the reference individuals with > 95% own continental ancestry
+  # (scripts/build_pure_reference_panel.py in ../global_ancestry); article: 106 AMR, 279 EUR, 323 AFR used here
+  panel_file: "resources/hgdp_1kgp_reference_wholegenome/panel/combined.pure95.panel.tsv"
+  release_dir: "resources/hgdp_1kgp_reference_wholegenome/release_hg19"
+  filename_pattern: "HGDP_1kGP.chr{chr}.hg19.vcf.gz"
+  # genetic maps: resources/geneticmaps37/chr{chr}.b37.gmap.gz (SHAPEIT5 b37 maps; default path in utils/bioconfigme.py)
+
+ancestry:
+  population_to_label:            # article: three-way AMR / EUR / AFR model
+    Colombian: "AMR"
+    Karitiana: "AMR"
+    Maya: "AMR"
+    Pima: "AMR"
+    Surui: "AMR"
+    PEL: "AMR"
+    CEU: "EUR"
+    TSI: "EUR"
+    YRI: "AFR"
+    ESN: "AFR"
+  label_to_color:
+    AFR: "#1f77b4"
+    AMR: "#ff7f0e"
+    EUR: "#2ca02c"
+  reference_ancestry: "EUR"
+
+data:
+  loci_file: "loci/loci_windows_fullyuc.txt"   # per run, see the header; columns: locus chr start end (GRCh37)
+
+tractor:
+  output_dir: "path/to/results_hisp_fullyuc_localanc/windows/tractor"   # = <results_dir>/tractor; hapcount/dosage tables per chromosome
+
+step5:
+  sample_map_label_codes:         # RFMix / Tractor ancestry codes: anc0 = AMR, anc1 = EUR, anc2 = AFR
+    AMR: "0"
+    EUR: "1"
+    AFR: "2"

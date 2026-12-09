@@ -1,0 +1,50 @@
+#====================================
+# Per-gene COLOC config, one eQTL dataset (here: DICE naive B cells).
+# One config per eQTL dataset is needed (15 in the article); they differ only in
+# OutDir, eQTLFile and, for GTEx / eQTLGen, the eQTL SE / P columns
+# (see config_eQTLGen.example.yaml and README.md).
+# Paths are relative to the folder the job runs in.
+# Priors and filters are fixed in scripts/Colocalization_PerGene_Locus.R:
+#   p1 = p2 = 1e-4 (coloc defaults), p12 = 1e-5, sdY = 1, MHC chr6 28.48-33.45 Mb removed.
+#====================================
+
+## OutDir is not used by Colocalization_PerGene_Locus.R; run_coloc_array.sbatch reads the
+## dataset name from it (the text between the last "/" and "_coloc_results/").
+OutDir : "./results/B_CELL_NAIVE_coloc_results/"
+
+##=============
+## GWAS (from scripts/prepare_coloc_inputs.py): chrom pos ea nea beta se p
+## article: METAL fixed-effects meta-analysis of the 9 cohorts (METAL-9), GRCh37
+##=============
+GWASFile: "path/to/coloc_gwas_metal9.tsv"
+GWASchrCol : 1
+GWASposCol : 2
+GWASbetaCol : 5
+GWASORCol :
+GWASSECol : 6
+GWASpValCol : 7
+GWASSampleSizeCol :
+GWASSdY : 1            # article: sdY = 1 (also fixed in the script)
+GWASAFCol :
+
+##=============
+## eQTL: chr pos rsID eGeneID eGeneName beta_eQTL pval_eQTL (DICE, from scripts/convert_dice_vcfs.sh)
+## DICE files have no SE: SE = |beta / qnorm(P/2)| (article)
+##=============
+eQTLFile : "path/to/eqtl/B_CELL_NAIVE_eQTL.tsv"
+eQTLchrCol : 1
+eQTLposCol : 2
+eQTLgeneIDCol : 4
+eQTLgeneNameCol : 5
+eQTLrsIDCol : 3
+eQTLTSSDistCol :
+eQTLbetaCol : 6
+eQTLSECol :            # empty = derive SE from beta and P
+eQTLAFCol :
+eQTLpValCol : 7
+eQTLFDRCol :
+eQTLSdY : 1
+
+## Loci (from scripts/prepare_coloc_inputs.py): chr start end loci
+## article: 106 non-HLA loci, locus boundaries +/- 500 kb
+LociFile : "path/to/coloc_loci.txt"

@@ -1,0 +1,61 @@
+##############################################################################
+# Global ancestry (ADMIXTURE) of the 8,484 Hispanic/Latino individuals of the association analyses,
+# genotypes merged with the >95%-pure HGDP + 1000 Genomes reference panel (811 individuals).
+# Copy to config/analysis_hisp_fullyuc_admixture.yml in the working directory and fill in the paths.
+# Read by scripts/prepare_inputs.sbatch, scripts/reference_only.sbatch and scripts/global_ancestry_gwas8484.py.
+##############################################################################
+metadata:
+  project_name: "Hisp-fullYUC-pure95-ADMIXTURE-PCA"
+  version: "0.1.0"
+
+results_dir: "results_hisp_fullyuc_admixture"   # relative to the working directory; run_admixture_array.sbatch and reference_only.sbatch assume this name
+
+cohort:
+  name: "Hispanic"
+  # merged genotype panel of the five cohorts (LAMR, MEX1, MEX2, CLM, YUC): imputed hard calls, SNPs present in all five,
+  # GRCh37 (PLINK 1 binary prefix). Built upstream (not part of this folder).
+  plink_prefix: "path/to/panel_fullyuc_8484/Hispanic_fullyuc_8484"
+  keep: "path/to/hisp_gwas_8484.keep"                 # FID IID of the 8,484 individuals of the association analyses
+  sample_cohort: "path/to/panel_fullyuc_8484/sample_cohort.tsv"   # tab-separated, no header: FID IID cohort (FID = cohort name for YUC); read by reference_only.sbatch
+
+reference:
+  # >95%-pure reference panel (811): AMR 106, EUR 279, AFR 323, EAS 103            # article: Supplemental Methods
+  # sample_map: 'sample group' per line (group = AMR / EUR / AFR / EAS); written by the reference-panel step of the
+  # local-ancestry pipeline from the >95%-pure panel list (scripts/build_pure_reference_panel.py, threshold 0.95)
+  sample_map: "path/to/reference_panel_prep/Colombian_Karitiana_Maya_Pima_Surui_PEL_CEU_TSI_YRI_ESN_CHB.sample_map.txt"
+  # per-chromosome reference VCFs (HGDP + 1kGP harmonized resource, hg19), subset to the 811 individuals
+  vcf_pattern: "path/to/reference_panel_subset/chr{chr}.Colombian_Karitiana_Maya_Pima_Surui_PEL_CEU_TSI_YRI_ESN_CHB.vcf.gz"
+  # 'FID IID population' for the 811 reference individuals (11 populations), used for Hudson Fst (reference_only.sbatch)
+  pop_cluster: "path/to/pop_cluster.txt"
+
+qc:
+  maf: 0.01                       # article: MAF >= 0.01
+  geno: 0.05                      # article: missing rate <= 0.05
+  drop_strand_ambiguous: true     # NOT read by the scripts: A/T and C/G SNPs are kept when they pass ref_amb_check.py (article: kept when their frequencies fit the references)
+  autosomes_only: true
+
+prune:
+  ld_window_kb: 50                # article: 50 kb
+  ld_step: 1                      # plink2 requires step 1 with a kb window
+  ld_r2: 0.2                      # article: r2 < 0.2
+  target_snps: 250000             # article: thinned to 250,000 SNPs
+
+admixture_unsupervised:
+  min_k: 2                        # article: K = 2 to 5 fitted; K = 4 used (one component per continental reference group)
+  max_k: 5
+  replicates: 10                  # article: 10 replicates per K
+  cv_folds: 5                     # --cv=5, replicate 1 only (run_admixture_array.sbatch)
+  base_seed: 42                   # seed = 42 + replicate (1..10)
+  references: ["AMR", "EUR", "AFR", "EAS"]
+
+admixture_supervised:
+  k: 3                            # article: supervised K = 3 as a check
+  groups: ["AMR", "EUR", "AFR"]   # EAS (CHB) references removed from the supervised input
+  replicates: 10
+  cv_folds: 5                     # replicate 1 only
+  base_seed: 42
+
+pca:
+  n_pcs: 10
+
+threads: 8                        # prepare_inputs; ADMIXTURE threads set per task at submission (submit_all.sh)

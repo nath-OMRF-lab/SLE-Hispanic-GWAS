@@ -1,0 +1,25 @@
+# data and results are never part of this repository
+*.bed
+*.bim
+*.fam
+*.pgen
+*.pvar
+*.psam
+*.vcf
+*.vcf.gz
+*.bgen
+*.tsv.gz
+results/
+logs/
+log/
+.snakemake/
+__pycache__/
+*.pyc
+# real configs (only *.example.* files are tracked)
+config/*.yaml
+config/*.yml
+configs/*.yaml
+configs/*.yml
+!**/*.example.yaml
+!**/*.example.yml
+!03_meta_analysis/config/software.yaml

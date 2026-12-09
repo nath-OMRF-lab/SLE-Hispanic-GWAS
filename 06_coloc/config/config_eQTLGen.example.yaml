@@ -1,0 +1,35 @@
+#====================================
+# Per-gene COLOC config for eQTLGen (same layout applies to GTEx v8 whole blood,
+# with eQTLFile = the output of scripts/convert_gtex_whole_blood.R).
+# These files carry an SE column (7) and P in column 8.
+#====================================
+OutDir : "./results/eQTLGen_coloc_results/"
+
+GWASFile: "path/to/coloc_gwas_metal9.tsv"
+GWASchrCol : 1
+GWASposCol : 2
+GWASbetaCol : 5
+GWASORCol :
+GWASSECol : 6
+GWASpValCol : 7
+GWASSampleSizeCol :
+GWASSdY : 1
+GWASAFCol :
+
+## chr pos rsID eGeneID eGeneName beta_eQTL SE_eQTL pval_eQTL FDR_eQTL
+## from scripts/convert_eqtlgen_v2.py: beta = Z/sqrt(2f(1-f)(N+Z^2)), SE = 1/sqrt(2f(1-f)(N+Z^2)), pairs with P < 0.005 (article)
+eQTLFile : "path/to/eqtl/eQTLGen_formatted_v2.tsv"
+eQTLchrCol : 1
+eQTLposCol : 2
+eQTLgeneIDCol : 4
+eQTLgeneNameCol : 5
+eQTLrsIDCol : 3
+eQTLTSSDistCol :
+eQTLbetaCol : 6
+eQTLSECol : 7
+eQTLAFCol :
+eQTLpValCol : 8
+eQTLFDRCol :
+eQTLSdY : 1
+
+LociFile : "path/to/coloc_loci.txt"

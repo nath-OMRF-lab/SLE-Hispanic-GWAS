@@ -1,0 +1,290 @@
+# Example data config: base (training) GWAS for the PRS pipeline.
+# Copy to configs/data.yaml and replace the path/to/... placeholders.
+#
+# Each base maps its own column names onto the internal schema
+# (SNP, CHR, POS, A1, A2, BETA, SE, P, N) written by scripts/validate_gwas.py.
+#   rsid_extract: false -> the rsid column holds the bare rsID
+#   N_col: per-SNP sample-size column (null if absent); n: fixed total N used then
+#
+# article: every base excludes LAMR (the held-out target). These 15 bases give
+# the 15 PRSice2 models of Supplementary Table ST9; hisp_nolamr_metal, eurfin
+# and wang are also the PRS-CSx inputs (configs/analysis.example.yml).
+# All GWAS: hg19 coordinates, rsIDs, logistic-regression log(OR) effects.
+#
+#   base               article name   cases   controls   (article Table 1)
+#   mex_dedup_v2       MEX1             634       932
+#   mex123_dedup_v2    MEX2             573       816
+#   clm                CLM              311      1286
+#   yuc                YUC               88       142
+#   bentham            Bentham         4036      6959
+#   julia              Julia            907      1524
+#   fin                Sakaue           647    482264
+#   wang               Wang            4222      8431
+#   eurfin             METAL of Bentham + Julia + Sakaue (European training data)
+
+bases:
+
+  # ---------------- Hispanic/Latino cohorts (per-cohort GWAS, 3 PCs) --------
+  mex_dedup_v2:
+    file: "path/to/gwas/MEX1.tsv"       # PLINK --logistic output (CHR BP SNP A1 A2 BETA SE P NMISS)
+    chr:          "CHR"
+    pos:          "BP"
+    rsid:         "SNP"
+    rsid_extract: false
+    A1:           "A1"
+    A2:           "A2"
+    beta:         "BETA"
+    se:           "SE"
+    p:            "P"
+    N_col:        "NMISS"
+    n:            null
+    trait_type:   "binary"
+    ancestry:     "AMR"
+
+  mex123_dedup_v2:
+    file: "path/to/gwas/MEX2.tsv"
+    chr:          "CHR"
+    pos:          "BP"
+    rsid:         "SNP"
+    rsid_extract: false
+    A1:           "A1"
+    A2:           "A2"
+    beta:         "BETA"
+    se:           "SE"
+    p:            "P"
+    N_col:        "NMISS"
+    n:            null
+    trait_type:   "binary"
+    ancestry:     "AMR"
+
+  clm:
+    file: "path/to/gwas/CLM.tsv"        # GWAS-Catalog-style column names
+    chr:          "chromosome"
+    pos:          "base_pair_location"
+    rsid:         "variant_id"
+    rsid_extract: false
+    A1:           "effect_allele"
+    A2:           "other_allele"
+    beta:         "beta"
+    se:           "standard_error"
+    p:            "p_value"
+    N_col:        "n"
+    n:            null
+    trait_type:   "binary"
+    ancestry:     "AMR"
+
+  yuc:
+    file: "path/to/gwas/YUC.tsv"
+    chr:          "CHR"
+    pos:          "BP"
+    rsid:         "SNP"
+    rsid_extract: false
+    A1:           "A1"
+    A2:           "A2"
+    beta:         "BETA"
+    se:           "SE"
+    p:            "P"
+    N_col:        "NMISS"
+    n:            null
+    trait_type:   "binary"
+    ancestry:     "AMR"
+
+  # ---------------- External cohorts (published summary statistics) --------
+  bentham:
+    file: "path/to/gwas/Bentham.tsv"
+    chr:          "chromosome"
+    pos:          "base_pair_location"
+    rsid:         "variant_id"
+    rsid_extract: false
+    A1:           "effect_allele"
+    A2:           "other_allele"
+    beta:         "beta"
+    se:           "standard_error"
+    p:            "p_value"
+    N_col:        "n"
+    n:            null
+    trait_type:   "binary"
+    ancestry:     "EUR"
+
+  julia:
+    file: "path/to/gwas/Julia.tsv"
+    chr:          "chrom"
+    pos:          "pos"
+    rsid:         "rsid"
+    rsid_extract: false
+    A1:           "effectallele"
+    A2:           "otherallele"
+    beta:         "beta"        # already log(OR)
+    se:           "se"
+    p:            "pvalue"
+    N_col:        "n"
+    n:            null
+    trait_type:   "binary"
+    ancestry:     "EUR"
+
+  fin:                           # article: Sakaue et al. 2021 (European)
+    file: "path/to/gwas/Sakaue.tsv"
+    chr:          "CHROM"
+    pos:          "POS"
+    rsid:         "ID"
+    rsid_extract: false
+    A1:           "ALT"
+    A2:           "REF"
+    beta:         "BETA"
+    se:           "SE"
+    p:            "P"            # not "LP" (-log10 P)
+    N_col:        null
+    n:            482911         # article: 647 cases + 482,264 controls
+    trait_type:   "binary"
+    ancestry:     "EUR"
+
+  wang:                          # article: Wang et al. 2021 (East Asian)
+    file: "path/to/gwas/Wang.tsv"
+    chr:          "chrom"
+    pos:          "pos"
+    rsid:         "snpid"
+    rsid_extract: false
+    A1:           "ea"
+    A2:           "nea"
+    beta:         "beta"
+    se:           "se"
+    p:            "p"
+    N_col:        "n"
+    n:            null
+    trait_type:   "binary"
+    ancestry:     "EAS"
+    effect_scale: "beta"
+    exclude_ambiguous: true
+
+  eurfin:                        # article: European training data (Bentham + Julia + Sakaue meta-analysis)
+    file: "path/to/gwas/EURFIN.tsv"
+    chr:          "chrom"
+    pos:          "pos"
+    # The raw file has rsIDs for ~1% of rows; Step 00e (scripts/recover_rsid.py)
+    # adds SNP_recovered by a CHR:POS(+alleles) join to the PRS-CS EUR HapMap3 SNP list.
+    rsid:         "SNP_recovered"
+    rsid_extract: false
+    A1:           "ea"
+    A2:           "nea"
+    beta:         "beta"
+    se:           "se"
+    p:            "p"
+    N_col:        null
+    n:            496337         # article: Bentham 10,995 + Julia 2,431 + Sakaue 482,911
+    trait_type:   "binary"
+    ancestry:     "EUR"
+    effect_scale: "beta"
+    exclude_ambiguous: true
+    rsid_recover:
+      ref_file:     "path/to/prscs_ld/ldblk_1kg_eur/snpinfo_1kg_hm3"
+      ref_chr_col:  "CHR"
+      ref_pos_col:  "BP"
+      ref_snp_col:  "SNP"
+      ref_a1_col:   "A1"
+      ref_a2_col:   "A2"
+      out_col:      "SNP_recovered"
+
+# ---------------------------------------------------------------------------
+# Leave-LAMR-out meta-analyses (METAL fixed effects, SCHEME STDERR; MR-MEGA),
+# produced by the meta-analysis step of this repository. component_cohorts lets
+# bioconfigme.get_target_bases exclude a base from a target that is one of its
+# components; none of these contains LAMR.
+# ---------------------------------------------------------------------------
+
+  hisp_nolamr_metal:             # article: Hispanic/Latino training data (MEX1+MEX2+CLM+YUC, METAL)
+    file: "path/to/meta/hisp_pal_nolamr_dedup.metal.result"
+    chr:          "Chromosome"
+    pos:          "Position"
+    rsid:         "MarkerName"
+    rsid_extract: false
+    A1:           "Allele1"
+    A2:           "Allele2"
+    beta:         "Effect"
+    se:           "StdErr"
+    p:            "P-value"
+    N_col:        "N"
+    n:            null
+    trait_type:   "binary"
+    component_cohorts: [mex_dedup_v2, mex123_dedup_v2, clm, yuc]   # ancestry inferred as AMR
+    effect_scale: "beta"
+    exclude_ambiguous: true
+
+  hispeur_nolamr_metal:          # article: Hispanic/Latino + European, METAL
+    file: "path/to/meta/hispEUR_pal_nolamr_clean.metal.result"
+    chr:          "Chromosome"
+    pos:          "Position"
+    rsid:         "MarkerName"
+    rsid_extract: false
+    A1:           "Allele1"
+    A2:           "Allele2"
+    beta:         "Effect"
+    se:           "StdErr"
+    p:            "P-value"
+    N_col:        null
+    n:            501199
+    trait_type:   "binary"
+    component_cohorts: [mex_dedup_v2, mex123_dedup_v2, clm, yuc, julia, bentham, fin]
+
+  hispeas_nolamr_metal:          # article: Hispanic/Latino + East Asian, METAL
+    file: "path/to/meta/hispEAS_pal_nolamr_clean.metal.result"
+    chr:          "Chromosome"
+    pos:          "Position"
+    rsid:         "MarkerName"
+    rsid_extract: false
+    A1:           "Allele1"
+    A2:           "Allele2"
+    beta:         "Effect"
+    se:           "StdErr"
+    p:            "P-value"
+    N_col:        null
+    n:            17515
+    trait_type:   "binary"
+    component_cohorts: [mex_dedup_v2, mex123_dedup_v2, clm, yuc, wang]
+
+  common_min5_nolamr_metal:      # article: Hispanic/Latino + European + East Asian, METAL (min 5 studies)
+    file: "path/to/meta/common_min5_pal_nolamr_clean.metal.result"
+    chr:          "Chromosome"
+    pos:          "Position"
+    rsid:         "MarkerName"
+    rsid_extract: false
+    A1:           "Allele1"
+    A2:           "Allele2"
+    beta:         "Effect"
+    se:           "StdErr"
+    p:            "P-value"
+    N_col:        null
+    n:            513852
+    trait_type:   "binary"
+    component_cohorts: [mex_dedup_v2, mex123_dedup_v2, clm, yuc, julia, bentham, fin, wang]
+
+  common_min5_nolamr_mrmega:     # article: same 8 cohorts, MR-MEGA
+    file: "path/to/meta/common_min5_pal_nolamr_clean.mrmega.result"
+    chr:          "Chromosome"
+    pos:          "Position"
+    rsid:         "MarkerName"
+    rsid_extract: false
+    A1:           "EA"
+    A2:           "NEA"
+    beta:         "beta_0"       # MR-MEGA intercept = ancestry-independent mean allelic effect
+    se:           "se_0"
+    p:            "P-value_association"
+    N_col:        "Nsample"
+    n:            null
+    trait_type:   "binary"
+    component_cohorts: [mex_dedup_v2, mex123_dedup_v2, clm, yuc, julia, bentham, fin, wang]
+
+  hispeur_nolamr_mrmega:         # article: Hispanic/Latino + European, MR-MEGA
+    file: "path/to/meta/hispEUR_pal_nolamr_clean.mrmega.result"
+    chr:          "Chromosome"
+    pos:          "Position"
+    rsid:         "MarkerName"
+    rsid_extract: false
+    A1:           "EA"
+    A2:           "NEA"
+    beta:         "beta_0"
+    se:           "se_0"
+    p:            "P-value_association"
+    N_col:        "Nsample"
+    n:            null
+    trait_type:   "binary"
+    component_cohorts: [mex_dedup_v2, mex123_dedup_v2, clm, yuc, julia, bentham, fin]

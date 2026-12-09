@@ -1,0 +1,89 @@
+"""SuSiEx cross-ancestry joint fine-mapping (susiexSNAKmake, SuSiEx path only).
+
+  1. extract_sumstats      -- per (population, locus): pull the locus window out
+                              of the population's GWAS file, standardized to
+                              SNP CHR BP A1 A2 P BETA SE.
+  2. extract_refpanel      -- per (population, locus): plink2-slice that
+                              population's 1000 Genomes panel to the same window.
+  3. run_susiex            -- per locus: all 3 populations' sumstats + panel
+                              slices in one SuSiEx call.
+  4. export_summary_table  -- one workbook over all loci (credible sets, SNPs).
+
+Public release: the SuSiE-R, FINEMAP, in-sample / out-of-sample LD, evidence
+and plotting rules of the original pipeline were removed (not used in the
+article). The fine-mapping logic below is unchanged.
+"""
+
+configfile: "config/analysis.example.yml"
+
+RESULTS_DIR = config["results_dir"]
+POPULATIONS = config["populations"]
+POP_NAMES = sorted(POPULATIONS.keys())
+SUSIEX_PARAMS = config["susiex_params"]
+SOFTWARE = config["software"]
+DEFAULT_RES = config.get("default_resources", {})
+GENE_ANNOTATION = config["gene_annotation"]
+
+
+# article: locus boundaries narrower than 50 kb are widened symmetrically to 50 kb
+MIN_LOCUS_WIDTH = 50000
+
+
+def _pad_locus(chrom, start, end, min_width=MIN_LOCUS_WIDTH):
+    """Widen (start, end) to at least min_width, split as evenly as possible
+    on both sides (extra base goes to the right if the deficit is odd)."""
+    width = end - start
+    if width >= min_width:
+        return chrom, start, end
+    deficit = min_width - width
+    left_pad = deficit // 2
+    right_pad = deficit - left_pad
+    new_start = start - left_pad
+    if new_start < 1:
+        right_pad += 1 - new_start
+        new_start = 1
+    new_end = end + right_pad
+    return chrom, new_start, new_end
+
+
+def _read_loci(path):
+    loci = {}
+    with open(path, "r", encoding="utf-8") as fh:
+        for raw in fh:
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split()
+            if parts[0].lower() in {"loci", "locus", "id"}:
+                continue
+            if len(parts) < 4:
+                continue
+            chrom, start, end = _pad_locus(str(parts[1]).replace("chr", ""), int(parts[2]), int(parts[3]))
+            loci[parts[0]] = (chrom, start, end)
+    return loci
+
+
+LOCI = _read_loci(config["loci"])
+LOCUS_NAMES = sorted(LOCI.keys())
+
+wildcard_constraints:
+    population = "|".join(POP_NAMES),
+    locus = "|".join(LOCUS_NAMES),
+
+
+def locus_window(locus):
+    return LOCI[locus]
+
+
+include: "rules/01_extract.smk"
+include: "rules/02_run_susiex.smk"
+include: "rules/04_export_summary.smk"
+
+
+rule all:
+    input:
+        expand(
+            f"{RESULTS_DIR}/{{locus}}/susiex/susiex.done",
+            locus=LOCUS_NAMES,
+        ),
+        f"{RESULTS_DIR}/summary/susiex_summary.xlsx",

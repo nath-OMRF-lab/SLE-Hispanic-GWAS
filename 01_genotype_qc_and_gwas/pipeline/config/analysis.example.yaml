@@ -1,0 +1,67 @@
+# analysis.yaml: HOW to process, and WHICH datasets (targets) to build.
+# Copy to config/analysis.yaml before running (config_loader.py reads that name).
+# Values below are the ones used for the article (the "3 PCs forced" runs).
+# Per-dataset overrides can be set in data.yaml's `overrides:` block with the
+# same key structure (the article runs override only pca.n_pcs).
+
+output_dir: results
+
+# The five Hispanic/Latino cohorts of the article (names = data.yaml keys).
+# Article labels: LAMR, MEX1 (= MEX), MEX2 (= MEX123), CLM, YUC.
+targets:
+  - LAMR_3pc
+  - MEX_dedup_v2_3pc        # article: MEX1
+  - MEX123_dedup_v2_3pc     # article: MEX2
+  - CLM_3pc
+  - Yuc_topmed_imputed_3pc  # article: YUC (association on TOPMed-imputed dosages)
+
+# --- Stage 1: SNP-level QC (PLINK 1.9) ---------------------------------------
+snp_qc:
+  autosomal_only: true      # article: variants outside the autosomes excluded
+  geno: 0.05                # article: variant missingness > 0.05 excluded
+  maf: 0.01                 # article: MAF < 0.01 excluded (also applied to the YUC dosages in the GWAS step)
+  hwe: 1.0e-6               # article: HWE P < 1e-6 excluded
+
+# --- Stage 2: Sample-level QC ------------------------------------------------
+sample_qc:
+  mind: 0.05                # article: individual missingness > 0.05 excluded
+
+# --- Stage 3: LD pruning (used for relatedness + PCA) -----------------------
+pruning:
+  window_kb: 50             # article: 50 kb window
+  step: 5                   # article: step 5
+  r2: 0.2                   # article: r2 0.2
+
+# --- Stage 4: Relatedness filtering ------------------------------------------
+relatedness:
+  rel_cutoff: 0.125         # article: --rel-cutoff 0.125
+
+# --- Stage 6/7: PCA + PC selection --------------------------------------------
+pca:
+  num_pcs_to_compute: 20    # PCs computed by PLINK --pca
+  variance_threshold: 0.80  # default selection rule; NOT used in the article runs, which
+                            # force pca.n_pcs = 3 per dataset in data.yaml (article: 3 PCs)
+  scatter_pc_x: 1           # not used by the kept rules (PCA plots removed); kept for the loader schema
+  scatter_pc_y: 2
+  plot_width_in: 8
+  plot_height_in: 6
+  plot_dpi: 300
+
+# --- Stage 8: association test ------------------------------------------------
+gwas:
+  model: logistic           # article: logistic regression, additive model, PCs as covariates
+                            # (PLINK 1.9 --logistic hide-covar beta; YUC: PLINK 2 --glm on dosages)
+  ci: 0.95
+  report_pvalue_threshold: 0.05  # P < this -> <dataset>.sig_hits_with_freq.tsv and the QC report's
+                                 # Significant_Hits sheet (descriptive only)
+
+# --- Stage 9: Manhattan plot -------------------------------------------------
+manhattan:
+  genomewide_sig: 5.0e-8    # article: genome-wide significance P < 5e-8
+  suggestive_sig: 1.0e-5
+  point_size: 0.6
+  width_in: 12
+  height_in: 6
+  dpi: 300
+
+resources: {}
