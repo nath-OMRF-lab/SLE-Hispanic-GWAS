@@ -6,6 +6,8 @@ Code for the article:
 > analysis of systemic lupus erythematosus in Hispanic/Latino populations [working description]. Manuscript submitted (2026).
 > The article title, journal and DOI will be added on publication.
 
+Project page: https://nath-omrf-lab.github.io/sle-hispanic-gwas.html
+
 The repository holds the code that produced the article's results, one folder per analysis step, in the order
 they were run. It contains **no data**: no genotypes, summary statistics, sample lists or results. Each folder's
 README lists the inputs it needs (formats and columns), the software and versions, the exact command, and the
